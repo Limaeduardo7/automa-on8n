@@ -1,0 +1,334 @@
+{
+  "name": "Prospecções",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            {
+              "hour": 8
+            }
+          ]
+        }
+      },
+      "name": "Cron",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        -96
+      ],
+      "id": "a1de2ea0-6f85-404d-92dc-6086a2884773"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, nome, telefone FROM clientes WHERE status_envio = 'pendente' ORDER BY id LIMIT 50;",
+        "additionalFields": {}
+      },
+      "name": "Postgres Select",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        -96
+      ],
+      "id": "a904e59c-eba8-43fd-957a-fd3d78dea86a",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "9AP5ymuwZXW1nWXx",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {
+          "reset": false
+        }
+      },
+      "name": "Split In Batches",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -96
+      ],
+      "id": "00b5b9d8-f050-494b-913b-38fc8b4aa4a6",
+      "notesInFlow": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.error }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "name": "If Success",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        304,
+        -96
+      ],
+      "id": "90dd32a2-439f-4d29-a8f4-cd06b115af21",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "Meraki",
+        "remoteJid": "={{ $json.telefone }}",
+        "messageText": "={{ `Olá, tudo bem?` }}",
+        "options_message": {
+          "linkPreview": true
+        }
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        144,
+        -96
+      ],
+      "id": "30447072-10e6-4e97-927f-2756dd505389",
+      "name": "Enviar texto",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "executeOnce": true,
+      "credentials": {
+        "evolutionApi": {
+          "id": "pQYxCPM1pxWtTfVS",
+          "name": "Evolution account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE clientes SET status_envio = 'enviado' WHERE id = {{ $('Postgres Select').item.json.id }};\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        -176
+      ],
+      "id": "7a9be306-583a-45e6-bdef-3d51822d8d1d",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "9AP5ymuwZXW1nWXx",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE clientes SET status_envio = 'pendente' WHERE id = {{ $('Postgres Select').item.json.id }};\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        -16
+      ],
+      "id": "dc0e117b-4580-4511-94b0-52b77ad8f9ba",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "9AP5ymuwZXW1nWXx",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": "={{ Math.random() * (5 - 2.5) + 2.5 }}\n",
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        -96
+      ],
+      "id": "92ba3b2a-265d-4f73-b417-feec9a9dffda",
+      "name": "Wait",
+      "webhookId": "26f667f5-6a74-4ddb-98f0-c9fb8157820d"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b912b8eb-660b-4459-91c6-aab6e3dd7bc3",
+              "leftValue": "={{ new Date().getHours() }}",
+              "rightValue": "19",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        928,
+        -96
+      ],
+      "id": "4d57d6ec-88a0-411b-b725-608d187b9edc",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cron": {
+      "main": [
+        [
+          {
+            "node": "Postgres Select",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Select": {
+      "main": [
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Success": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split In Batches": {
+      "main": [
+        [
+          {
+            "node": "Enviar texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar texto": {
+      "main": [
+        [
+          {
+            "node": "If Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Split In Batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6aeff409-8e25-48b1-8df6-894e376751a6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1b8852fd2aa7c441672e384bd492bcd9e488e94d29e00010262dc786033c1282"
+  },
+  "id": "uGORlOaPzfKQalyD",
+  "tags": []
+}
